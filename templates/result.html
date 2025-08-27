@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="{% if language == 'en' %}en{% else %}ar{% endif %}" dir="{% if language == 'en' %}ltr{% else %}rtl{% endif %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if language == 'en' %}Generated Exam - AI Exam Generator{% else %}الاختبار الجاهز - منصة توليد الاختبارات الذكية{% endif %}</title>
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="{% if language == 'en' %}Your AI-generated exam is ready! Copy, export, or print your custom exam.{% else %}اختبارك الذكي جاهز! انسخ أو صدّر أو اطبع اختبارك المخصص.{% endif %}">
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <!-- Preload JavaScript -->
+    <link rel="preload" href="{{ url_for('static', filename='app.js') }}" as="script">
+</head>
+<body class="{% if language == 'en' %}english-layout{% endif %}">
+    <div class="container">
+        <!-- Enhanced Header -->
+        <header class="header">
+            <!-- Theme Toggle -->
+            <div class="theme-toggle">
+                <button id="theme-toggle" class="theme-btn" aria-label="{% if language == 'en' %}Toggle dark mode{% else %}تبديل الوضع الليلي{% endif %}">
+                    <span class="theme-icon">🌙</span>
+                    <span class="theme-text">{% if language == 'en' %}Dark Mode{% else %}الوضع الليلي{% endif %}</span>
+                </button>
+            </div>
+
+            <div class="header-content">
+                <h1 class="main-title">
+                    <span class="title-icon">📋</span>
+                    {% if language == 'en' %}Generated Exam{% else %}الاختبار الجاهز{% endif %}
+                </h1>
+                <p class="subtitle">
+                    {% if language == 'en' %}Your AI-powered exam has been generated successfully and is ready to use{% else %}تم توليد اختبارك بنجاح باستخدام الذكاء الاصطناعي وهو جاهز للاستخدام{% endif %}
+                </p>
+                
+                <!-- Exam Stats -->
+                {% if questions %}
+                <div class="exam-stats">
+                    <div class="stat-item">
+                        <span class="stat-number">{{ questions|length }}</span>
+                        <span class="stat-label">{% if language == 'en' %}Questions{% else %}سؤال{% endif %}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number">{{ (lesson_text|length / 100)|round|int }}</span>
+                        <span class="stat-label">{% if language == 'en' %}Text Complexity{% else %}تعقيد النص{% endif %}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number">⭐</span>
+                        <span class="stat-label">{% if language == 'en' %}AI Generated{% else %}مولد بالذكاء الاصطناعي{% endif %}</span>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </header>
+
+        <!-- Enhanced Action Buttons -->
+        <div class="action-toolbar">
+            <div class="action-group primary-actions">
+                <button onclick="copyToClipboard()" class="action-btn copy-btn" id="copy-btn">
+                    <span class="btn-icon">📋</span>
+                    <span class="btn-text">{% if language == 'en' %}Copy to Clipboard{% else %}نسخ إلى الحافظة{% endif %}</span>
+                </button>
+                
+                <button onclick="exportAsText()" class="action-btn export-btn">
+                    <span class="btn-icon">💾</span>
+                    <span class="btn-text">{% if language == 'en' %}Export as Text{% else %}تصدير كنص{% endif %}</span>
+                </button>
+                
+                <button onclick="printExam()" class="action-btn print-btn">
+                    <span class="btn-icon">🖨️</span>
+                    <span class="btn-text">{% if language == 'en' %}Print Exam{% else %}طباعة الاختبار{% endif %}</span>
+                </button>
+            </div>
+            
+            <div class="action-group secondary-actions">
+                {% if questions %}
+                <button onclick="toggleAllAnswers()" class="action-btn toggle-btn" id="toggle-all-btn">
+                    <span class="btn-icon">👁️</span>
+                    <span class="btn-text">{% if language == 'en' %}Show All Answers{% else %}إظهار جميع الإجابات{% endif %}</span>
+                </button>
+                {% endif %}
+                
+                <a href="/" class="action-btn back-btn">
+                    <span class="btn-icon">🔄</span>
+                    <span class="btn-text">{% if language == 'en' %}Generate New{% else %}إعادة توليد{% endif %}</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Success Message -->
+        <div class="success-banner">
+            <div class="success-content">
+                <span class="success-icon">✅</span>
+                <div class="success-text">
+                    <h3>{% if language == 'en' %}Exam Generated Successfully!{% else %}تم توليد الاختبار بنجاح!{% endif %}</h3>
+                    <p>{% if language == 'en' %}You can now copy, export, or print your custom exam{% else %}يمكنك الآن نسخ أو تصدير أو طباعة اختبارك المخصص{% endif %}</p>
+                </div>
+            </div>
+            <button class="success-close" onclick="this.parentElement.style.display='none'">×</button>
+        </div>
+
+        <!-- Enhanced Exam Content -->
+        <div class="exam-container" id="exam-content">
+            {% if questions %}
+                <!-- Structured Questions -->
+                <div class="exam-header">
+                    <div class="exam-title-section">
+                        <h2 class="exam-title">
+                            <span class="exam-icon">🎯</span>
+                            {% if language == 'en' %}Multiple Choice Exam{% else %}اختبار اختيار من متعدد{% endif %}
+                        </h2>
+                        <div class="exam-subtitle">
+                            {% if language == 'en' %}AI-Generated Educational Assessment{% else %}تقييم تعليمي مولد بالذكاء الاصطناعي{% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="exam-metadata">
+                        <div class="metadata-grid">
+                            <div class="metadata-item">
+                                <span class="metadata-icon">📊</span>
+                                <div class="metadata-content">
+                                    <span class="metadata-label">{% if language == 'en' %}Questions{% else %}عدد الأسئلة{% endif %}</span>
+                                    <span class="metadata-value">{{ questions|length }}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="metadata-item">
+                                <span class="metadata-icon">📝</span>
+                                <div class="metadata-content">
+                                    <span class="metadata-label">{% if language == 'en' %}Source Text{% else %}النص المصدر{% endif %}</span>
+                                    <span class="metadata-value">{{ lesson_text[:50] }}{% if lesson_text|length > 50 %}...{% endif %}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="metadata-item">
+                                <span class="metadata-icon">📅</span>
+                                <div class="metadata-content">
+                                    <span class="metadata-label">{% if language == 'en' %}Generated{% else %}تاريخ التوليد{% endif %}</span>
+                                    <span class="metadata-value" id="generation-date"></span>
+                                </div>
+                            </div>
+                            
+                            <div class="metadata-item">
+                                <span class="metadata-icon">🤖</span>
+                                <div class="metadata-content">
+                                    <span class="metadata-label">{% if language == 'en' %}AI Model{% else %}نموذج الذكاء الاصطناعي{% endif %}</span>
+                                    <span class="metadata-value">Google Gemini</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Questions Container -->
+                <div class="questions-container">
+                    {% for question in questions %}
+                        <div class="question-card" data-question="{{ question.number }}">
+                            <div class="question-header">
+                                <div class="question-number-badge">
+                                    <span class="question-number">
+                                        {% if language == 'en' %}Q{{ question.number }}{% else %}س{{ question.number }}{% endif %}
+                                    </span>
+                                </div>
+                                
+                                <div class="question-actions">
+                                    <button onclick="toggleQuestionAnswer({{ question.number }})" 
+                                            class="question-toggle-btn" 
+                                            id="toggle-btn-{{ question.number }}"
+                                            data-question="{{ question.number }}">
+                                        <span class="btn-icon">👁️</span>
+                                        <span class="toggle-text">{% if language == 'en' %}Show Answer{% else %}إظهار الحل{% endif %}</span>
+                                    </button>
+                                    
+                                    <button onclick="copyQuestion({{ question.number }})" 
+                                            class="question-copy-btn"
+                                            title="{% if language == 'en' %}Copy this question{% else %}نسخ هذا السؤال{% endif %}">
+                                        <span class="btn-icon">📋</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="question-content">
+                                <div class="question-text">
+                                    {{ question.question }}
+                                </div>
+                                
+                                <div class="options-container">
+                                    {% for letter, option in question.options.items() %}
+                                        <div class="option-item" 
+                                             data-question="{{ question.number }}" 
+                                             data-option="{{ letter }}"
+                                             data-correct="{{ question.correct_answer }}">
+                                            <div class="option-marker">
+                                                <span class="option-letter">{{ letter }}</span>
+                                            </div>
+                                            <div class="option-content">
+                                                <span class="option-text">{{ option }}</span>
+                                                <span class="correct-indicator hidden" 
+                                                      data-answer="{{ letter }}" 
+                                                      data-correct="{{ question.correct_answer }}">
+                                                    <span class="check-icon">✓</span>
+                                                    <span class="correct-label">{% if language == 'en' %}Correct{% else %}صحيح{% endif %}</span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                                
+                                <div class="answer-section hidden" 
+                                     data-question="{{ question.number }}" 
+                                     data-correct="{{ question.correct_answer }}">
+                                    <div class="answer-content">
+                                        <span class="answer-icon">✅</span>
+                                        <div class="answer-text">
+                                            <strong>{% if language == 'en' %}Correct Answer: {{ question.correct_answer }}){% else %}الإجابة الصحيحة: {{ question.correct_answer }}){% endif %}</strong>
+                                            <span class="answer-option">{{ question.options[question.correct_answer] }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Exam Summary -->
+                <div class="exam-summary">
+                    <div class="summary-header">
+                        <h3>{% if language == 'en' %}Exam Summary{% else %}ملخص الاختبار{% endif %}</h3>
+                    </div>
+                    <div class="summary-content">
+                        <div class="summary-stats">
+                            <div class="summary-stat">
+                                <span class="stat-value">{{ questions|length }}</span>
+                                <span class="stat-label">{% if language == 'en' %}Total Questions{% else %}إجمالي الأسئلة{% endif %}</span>
+                            </div>
+                            <div class="summary-stat">
+                                <span class="stat-value">{{ questions|length * 5 }}</span>
+                                <span class="stat-label">{% if language == 'en' %}Total Points{% else %}إجمالي النقاط{% endif %}</span>
+                            </div>
+                            <div class="summary-stat">
+                                <span class="stat-value">{{ (questions|length * 2)|round|int }}</span>
+                                <span class="stat-label">{% if language == 'en' %}Est. Time (min){% else %}الوقت المقدر (دقيقة){% endif %}</span>
+                            </div>
+                        </div>
+                        <div class="summary-actions">
+                            <button onclick="showAnswerKey()" class="summary-btn">
+                                <span class="btn-icon">🔑</span>
+                                {% if language == 'en' %}View Answer Key{% else %}عرض مفتاح الإجابات{% endif %}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            {% else %}
+                <!-- Raw Text Fallback -->
+                <div class="raw-text-container">
+                    <div class="raw-text-header">
+                        <h2 class="exam-title">
+                            <span class="exam-icon">📝</span>
+                            {% if language == 'en' %}Generated Exam{% else %}الاختبار المولد{% endif %}
+                        </h2>
+                        <p class="raw-text-subtitle">
+                            {% if language == 'en' %}Raw text format - Copy and format as needed{% else %}تنسيق نص خام - انسخ وقم بالتنسيق حسب الحاجة{% endif %}
+                        </p>
+                    </div>
+                    <div class="raw-text-content">
+                        {{ raw_text|replace('\n', '<br>')|safe }}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Enhanced Copy Notification -->
+        <div id="copy-notification" class="copy-notification">
+            <div class="notification-content">
+                <span class="notification-icon">✅</span>
+                <div class="notification-text">
+                    <strong>{% if language == 'en' %}Copied Successfully!{% else %}تم النسخ بنجاح!{% endif %}</strong>
+                    <span>{% if language == 'en' %}Exam copied to clipboard{% else %}تم نسخ الاختبار إلى الحافظة{% endif %}</span>
+                </div>
+            </div>
+            <button class="notification-close" onclick="hideNotification()">×</button>
+        </div>
+
+        <!-- Answer Key Modal -->
+        <div id="answer-key-modal" class="modal hidden">
+            <div class="modal-overlay" onclick="closeAnswerKey()"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>{% if language == 'en' %}Answer Key{% else %}مفتاح الإجابات{% endif %}</h3>
+                    <button class="modal-close" onclick="closeAnswerKey()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="answer-key-grid" id="answer-key-content">
+                        <!-- Answer key will be populated by JavaScript -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button onclick="copyAnswerKey()" class="modal-btn primary">
+                        <span class="btn-icon">📋</span>
+                        {% if language == 'en' %}Copy Answer Key{% else %}نسخ مفتاح الإجابات{% endif %}
+                    </button>
+                    <button onclick="closeAnswerKey()" class="modal-btn secondary">
+                        {% if language == 'en' %}Close{% else %}إغلاق{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Enhanced Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <p>&copy; 2024 {% if language == 'en' %}AI Exam Generator - All rights reserved{% else %}منصة توليد الاختبارات الذكية - جميع الحقوق محفوظة{% endif %}</p>
+                </div>
+                <div class="footer-section">
+                    <div class="footer-links">
+                        <a href="/">{% if language == 'en' %}Home{% else %}الرئيسية{% endif %}</a>
+                        <a href="#privacy">{% if language == 'en' %}Privacy{% else %}الخصوصية{% endif %}</a>
+                        <a href="#terms">{% if language == 'en' %}Terms{% else %}الشروط{% endif %}</a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Enhanced JavaScript -->
+    <script>
+        // Enhanced Result Page Manager
+        class ResultPageManager {
+            constructor() {
+                this.language = '{{ language }}';
+                this.questions = {{ questions|tojson if questions else 'null' }};
+                this.allAnswersVisible = false;
+                this.init();
+            }
+            
+            init() {
+                this.setupTheme();
+                this.setupEventListeners();
+                this.updateGenerationDate();
+            }
+            
+            setupTheme() {
+                const themeToggle = document.getElementById('theme-toggle');
+                const themeIcon = themeToggle.querySelector('.theme-icon');
+                const themeText = themeToggle.querySelector('.theme-text');
+                const body = document.body;
+
+                // Load saved theme
+                const savedTheme = localStorage.getItem('theme') || 'light';
+                if (savedTheme === 'dark') {
+                    body.classList.add('dark-mode');
+                    themeIcon.textContent = '☀️';
+                    themeText.textContent = this.language === 'en' ? 'Light Mode' : 'الوضع النهاري';
+                }
+
+                themeToggle.addEventListener('click', () => {
+                    body.classList.toggle('dark-mode');
+                    
+                    if (body.classList.contains('dark-mode')) {
+                        themeIcon.textContent = '☀️';
+                        themeText.textContent = this.language === 'en' ? 'Light Mode' : 'الوضع النهاري';
+                        localStorage.setItem('theme', 'dark');
+                    } else {
+                        themeIcon.textContent = '🌙';
+                        themeText.textContent = this.language === 'en' ? 'Dark Mode' : 'الوضع الليلي';
+                        localStorage.setItem('theme', 'light');
+                    }
+                });
+            }
+            
+            setupEventListeners() {
+                // Keyboard shortcuts
+                document.addEventListener('keydown', (e) => {
+                    if (e.ctrlKey || e.metaKey) {
+                        switch(e.key) {
+                            case 'c':
+                                if (e.shiftKey) {
+                                    e.preventDefault();
+                                    this.copyToClipboard();
+                                }
+                                break;
+                            case 'p':
+                                e.preventDefault();
+                                this.printExam();
+                                break;
+                            case 's':
+                                e.preventDefault();
+                                this.exportAsText();
+                                break;
+                        }
+                    }
+                });
+            }
+            
+            updateGenerationDate() {
+                const dateElement = document.getElementById('generation-date');
+                if (dateElement) {
+                    const now = new Date();
+                    const dateString = this.language === 'en' 
+                        ? now.toLocaleDateString('en-US', { 
+                            year: 'numeric', 
+                            month: 'short', 
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        })
+                        : now.toLocaleDateString('ar-SA', {
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        });
+                    dateElement.textContent = dateString;
+                }
+            }
+            
+            copyToClipboard() {
+                let textToCopy = '';
+                
+                if (this.questions) {
+                    // Format structured questions for copying (always include answers)
+                    textToCopy = this.language === 'en' 
+                        ? '🎯 Multiple Choice Exam\n'
+                        : '🎯 اختبار اختيار من متعدد\n';
+                    textToCopy += '='.repeat(50) + '\n\n';
+                    
+                    if (this.language === 'en') {
+                        textToCopy += `Number of Questions: ${this.questions.length}\n`;
+                        textToCopy += `Generated on: ${new Date().toLocaleDateString('en-US')}\n\n`;
+                    } else {
+                        textToCopy += `عدد الأسئلة: ${this.questions.length}\n`;
+                        textToCopy += `تاريخ التوليد: ${new Date().toLocaleDateString('ar-SA')}\n\n`;
+                    }
+
+                    this.questions.forEach(question => {
+                        if (this.language === 'en') {
+                            textToCopy += `Question ${question.number}: ${question.question}\n`;
+                        } else {
+                            textToCopy += `السؤال ${question.number}: ${question.question}\n`;
+                        }
+                        
+                        Object.entries(question.options).forEach(([letter, option]) => {
+                            textToCopy += `${letter}) ${option}\n`;
+                        });
+                        
+                        if (this.language === 'en') {
+                            textToCopy += `✅ Correct Answer: ${question.correct_answer})\n\n`;
+                        } else {
+                            textToCopy += `✅ الإجابة الصحيحة: ${question.correct_answer})\n\n`;
+                        }
+                    });
+                } else {
+                    textToCopy = `{{ raw_text|replace('\n', '\\n')|replace('"', '\\"') }}`;
+                }
+
+                // Copy to clipboard
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    this.showCopyNotification();
+                    this.updateCopyButton();
+                }).catch(() => {
+                    // Fallback for older browsers
+                    const textArea = document.createElement('textarea');
+                    textArea.value = textToCopy;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    this.showCopyNotification();
+                    this.updateCopyButton();
+                });
+            }
+            
+            exportAsText() {
+                let textToExport = '';
+                
+                if (this.questions) {
+                    // Format structured questions for export
+                    textToExport = this.language === 'en' 
+                        ? '🎯 Multiple Choice Exam\n'
+                        : '🎯 اختبار اختيار من متعدد\n';
+                    textToExport += '='.repeat(50) + '\n\n';
+                    
+                    if (this.language === 'en') {
+                        textToExport += `Number of Questions: ${this.questions.length}\n`;
+                        textToExport += `Generated on: ${new Date().toLocaleDateString('en-US')}\n`;
+                        textToExport += `AI Model: Google Gemini\n\n`;
+                    } else {
+                        textToExport += `عدد الأسئلة: ${this.questions.length}\n`;
+                        textToExport += `تاريخ التوليد: ${new Date().toLocaleDateString('ar-SA')}\n`;
+                        textToExport += `نموذج الذكاء الاصطناعي: Google Gemini\n\n`;
+                    }
+
+                    this.questions.forEach(question => {
+                        if (this.language === 'en') {
+                            textToExport += `Question ${question.number}: ${question.question}\n`;
+                        } else {
+                            textToExport += `السؤال ${question.number}: ${question.question}\n`;
+                        }
+                        
+                        Object.entries(question.options).forEach(([letter, option]) => {
+                            textToExport += `${letter}) ${option}\n`;
+                        });
+                        
+                        if (this.language === 'en') {
+                            textToExport += `✅ Correct Answer: ${question.correct_answer})\n\n`;
+                        } else {
+                            textToExport += `✅ الإجابة الصحيحة: ${question.correct_answer})\n\n`;
+                        }
+                    });
+                } else {
+                    textToExport = `{{ raw_text|replace('\n', '\\n')|replace('"', '\\"') }}`;
+                }
+
+                // Create and download file
+                const blob = new Blob([textToExport], { type: 'text/plain;charset=utf-8' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                const filename = this.language === 'en' ? 'exam_' : 'اختبار_';
+                link.download = filename + new Date().toISOString().slice(0, 10) + '.txt';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                this.showNotification(
+                    this.language === 'en' ? 'Exam exported successfully!' : 'تم تصدير الاختبار بنجاح!',
+                    'success'
+                );
+            }
+            
+            printExam() {
+                // Hide non-printable elements
+                document.querySelectorAll('.action-toolbar, .success-banner, .theme-toggle').forEach(el => {
+                    el.style.display = 'none';
+                });
+                
+                // Show all answers for printing
+                if (this.questions) {
+                    document.querySelectorAll('.answer-section, .correct-indicator').forEach(el => {
+                        el.classList.remove('hidden');
+                    });
+                }
+                
+                window.print();
+                
+                // Restore elements after printing
+                setTimeout(() => {
+                    document.querySelectorAll('.action-toolbar, .success-banner, .theme-toggle').forEach(el => {
+                        el.style.display = '';
+                    });
+                    
+                    // Hide answers again if they were hidden
+                    if (this.questions && !this.allAnswersVisible) {
+                        document.querySelectorAll('.answer-section, .correct-indicator').forEach(el => {
+                            el.classList.add('hidden');
+                        });
+                    }
+                }, 1000);
+            }
+            
+            toggleAllAnswers() {
+                const toggleBtn = document.getElementById('toggle-all-btn');
+                const btnText = toggleBtn.querySelector('.btn-text');
+                const btnIcon = toggleBtn.querySelector('.btn-icon');
+                
+                this.allAnswersVisible = !this.allAnswersVisible;
+                
+                if (this.allAnswersVisible) {
+                    // Show all answers
+                    document.querySelectorAll('.answer-section').forEach(section => {
+                        section.classList.remove('hidden');
+                    });
+                    
+                    document.querySelectorAll('.correct-indicator').forEach(indicator => {
+                        const answerLetter = indicator.getAttribute('data-answer');
+                        const correctAnswer = indicator.getAttribute('data-correct');
+                        
+                        if (answerLetter === correctAnswer) {
+                            indicator.classList.remove('hidden');
+                            indicator.closest('.option-item').classList.add('correct-option');
+                        }
+                    });
+                    
+                    // Update all toggle buttons
+                    document.querySelectorAll('.question-toggle-btn').forEach(btn => {
+                        const icon = btn.querySelector('.btn-icon');
+                        const text = btn.querySelector('.toggle-text');
+                        icon.textContent = '🙈';
+                        text.textContent = this.language === 'en' ? 'Hide Answer' : 'إخفاء الحل';
+                    });
+                    
+                    // Update main toggle button
+                    btnIcon.textContent = '🙈';
+                    btnText.textContent = this.language === 'en' ? 'Hide All Answers' : 'إخفاء جميع الإجابات';
+                    
+                } else {
+                    // Hide all answers
+                    document.querySelectorAll('.answer-section').forEach(section => {
+                        section.classList.add('hidden');
+                    });
+                    
+                    document.querySelectorAll('.correct-indicator').forEach(indicator => {
+                        indicator.classList.add('hidden');
+                        indicator.closest('.option-item').classList.remove('correct-option');
+                    });
+                    
+                    // Update all toggle buttons
+                    document.querySelectorAll('.question-toggle-btn').forEach(btn => {
+                        const icon = btn.querySelector('.btn-icon');
+                        const text = btn.querySelector('.toggle-text');
+                        icon.textContent = '👁️';
+                        text.textContent = this.language === 'en' ? 'Show Answer' : 'إظهار الحل';
+                    });
+                    
+                    // Update main toggle button
+                    btnIcon.textContent = '👁️';
+                    btnText.textContent = this.language === 'en' ? 'Show All Answers' : 'إظهار جميع الإجابات';
+                }
+            }
+            
+            toggleQuestionAnswer(questionNumber) {
+                const answerSection = document.querySelector(`.answer-section[data-question="${questionNumber}"]`);
+                const correctIndicators = document.querySelectorAll(`.correct-indicator[data-question="${questionNumber}"]`);
+                const toggleBtn = document.getElementById(`toggle-btn-${questionNumber}`);
+                const toggleText = toggleBtn.querySelector('.toggle-text');
+                const btnIcon = toggleBtn.querySelector('.btn-icon');
+
+                const isHidden = answerSection.classList.contains('hidden');
+
+                if (isHidden) {
+                    // Show answer for this question
+                    answerSection.classList.remove('hidden');
+
+                    // Show correct indicators for correct answers only
+                    correctIndicators.forEach(indicator => {
+                        const answerLetter = indicator.getAttribute('data-answer');
+                        const correctAnswer = indicator.getAttribute('data-correct');
+
+                        if (answerLetter === correctAnswer) {
+                            indicator.classList.remove('hidden');
+                            indicator.closest('.option-item').classList.add('correct-option');
+                        }
+                    });
+
+                    // Update button
+                    btnIcon.textContent = '🙈';
+                    toggleText.textContent = this.language === 'en' ? 'Hide Answer' : 'إخفاء الحل';
+
+                } else {
+                    // Hide answer for this question
+                    answerSection.classList.add('hidden');
+
+                    correctIndicators.forEach(indicator => {
+                        indicator.classList.add('hidden');
+                        indicator.closest('.option-item').classList.remove('correct-option');
+                    });
+
+                    // Update button
+                    btnIcon.textContent = '👁️';
+                    toggleText.textContent = this.language === 'en' ? 'Show Answer' : 'إظهار الحل';
+                }
+            }
+            
+            copyQuestion(questionNumber) {
+                const question = this.questions.find(q => q.number === questionNumber);
+                if (!question) return;
+                
+                let questionText = this.language === 'en' 
+                    ? `Question ${question.number}: ${question.question}\n`
+                    : `السؤال ${question.number}: ${question.question}\n`;
+                
+                Object.entries(question.options).forEach(([letter, option]) => {
+                    questionText += `${letter}) ${option}\n`;
+                });
+                
+                questionText += this.language === 'en' 
+                    ? `✅ Correct Answer: ${question.correct_answer})`
+                    : `✅ الإجابة الصحيحة: ${question.correct_answer})`;
+                
+                navigator.clipboard.writeText(questionText).then(() => {
+                    this.showNotification(
+                        this.language === 'en' ? 'Question copied!' : 'تم نسخ السؤال!',
+                        'success'
+                    );
+                });
+            }
+            
+            showAnswerKey() {
+                if (!this.questions) return;
+                
+                const modal = document.getElementById('answer-key-modal');
+                const content = document.getElementById('answer-key-content');
+                
+                let answerKeyHTML = '';
+                this.questions.forEach(question => {
+                    answerKeyHTML += `
+                        <div class="answer-key-item">
+                            <span class="answer-key-number">${this.language === 'en' ? 'Q' : 'س'}${question.number}</span>
+                            <span class="answer-key-answer">${question.correct_answer}</span>
+                            <span class="answer-key-text">${question.options[question.correct_answer]}</span>
+                        </div>
+                    `;
+                });
+                
+                content.innerHTML = answerKeyHTML;
+                modal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            }
+            
+            closeAnswerKey() {
+                const modal = document.getElementById('answer-key-modal');
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+            }
+            
+            copyAnswerKey() {
+                if (!this.questions) return;
+                
+                let answerKeyText = this.language === 'en' 
+                    ? '🔑 Answer Key\n' + '='.repeat(20) + '\n\n'
+                    : '🔑 مفتاح الإجابات\n' + '='.repeat(20) + '\n\n';
+                
+                this.questions.forEach(question => {
+                    answerKeyText += `${this.language === 'en' ? 'Q' : 'س'}${question.number}: ${question.correct_answer}) ${question.options[question.correct_answer]}\n`;
+                });
+                
+                navigator.clipboard.writeText(answerKeyText).then(() => {
+                    this.showNotification(
+                        this.language === 'en' ? 'Answer key copied!' : 'تم نسخ مفتاح الإجابات!',
+                        'success'
+                    );
+                    this.closeAnswerKey();
+                });
+            }
+            
+            showCopyNotification() {
+                const notification = document.getElementById('copy-notification');
+                notification.classList.add('show');
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 4000);
+            }
+            
+            updateCopyButton() {
+                const copyBtn = document.getElementById('copy-btn');
+                const btnText = copyBtn.querySelector('.btn-text');
+                const btnIcon = copyBtn.querySelector('.btn-icon');
+                
+                btnIcon.textContent = '✅';
+                btnText.textContent = this.language === 'en' ? 'Copied!' : 'تم النسخ!';
+                copyBtn.classList.add('success');
+                
+                setTimeout(() => {
+                    btnIcon.textContent = '📋';
+                    btnText.textContent = this.language === 'en' ? 'Copy to Clipboard' : 'نسخ إلى الحافظة';
+                    copyBtn.classList.remove('success');
+                }, 2000);
+            }
+            
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = `notification notification-${type}`;
+                notification.innerHTML = `
+                    <div class="notification-content">
+                        <span class="notification-icon">${type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️'}</span>
+                        <span class="notification-message">${message}</span>
+                    </div>
+                    <button class="notification-close" onclick="this.parentElement.remove()">×</button>
+                `;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.classList.add('show');
+                }, 100);
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                    setTimeout(() => {
+                        if (notification.parentElement) {
+                            notification.parentElement.removeChild(notification);
+                        }
+                    }, 300);
+                }, 4000);
+            }
+        }
+        
+        // Global functions for backward compatibility
+        let resultManager;
+        
+        function copyToClipboard() {
+            resultManager.copyToClipboard();
+        }
+        
+        function exportAsText() {
+            resultManager.exportAsText();
+        }
+        
+        function printExam() {
+            resultManager.printExam();
+        }
+        
+        function toggleAllAnswers() {
+            resultManager.toggleAllAnswers();
+        }
+        
+        function toggleQuestionAnswer(questionNumber) {
+            resultManager.toggleQuestionAnswer(questionNumber);
+        }
+        
+        function copyQuestion(questionNumber) {
+            resultManager.copyQuestion(questionNumber);
+        }
+        
+        function showAnswerKey() {
+            resultManager.showAnswerKey();
+        }
+        
+        function closeAnswerKey() {
+            resultManager.closeAnswerKey();
+        }
+        
+        function copyAnswerKey() {
+            resultManager.copyAnswerKey();
+        }
+        
+        function hideNotification() {
+            document.getElementById('copy-notification').classList.remove('show');
+        }
+        
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            resultManager = new ResultPageManager();
+            
+            // Initialize all answers as hidden
+            document.querySelectorAll('.answer-section, .correct-indicator').forEach(el => {
+                el.classList.add('hidden');
+            });
+        });
+    </script>
+</body>
+</html>
